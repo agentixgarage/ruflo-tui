@@ -42,9 +42,19 @@ pub fn render(f: &mut Frame, area: Rect, app: &App) {
                     "failed" | "error" => Color::Red,
                     _ => Color::DarkGray,
                 };
+                // Truncate long descriptions (CLI uses description as title)
+                let raw_title = t.title.as_deref().unwrap_or("?");
+                let title: String = if raw_title.len() > 60 {
+                    format!("{}…", &raw_title[..59])
+                } else {
+                    raw_title.to_string()
+                };
+                // Shorten task IDs like "task-1771768436177-b3h887" → last segment
+                let raw_id = t.id.as_deref().unwrap_or("?");
+                let short_id = raw_id.rsplit('-').next().unwrap_or(raw_id);
                 Row::new(vec![
-                    Cell::from(t.id.as_deref().unwrap_or("?")),
-                    Cell::from(t.title.as_deref().unwrap_or("?")),
+                    Cell::from(short_id.to_string()),
+                    Cell::from(title),
                     Cell::from(status).style(Style::default().fg(color)),
                     Cell::from(t.assignee.as_deref().unwrap_or("—")),
                 ])

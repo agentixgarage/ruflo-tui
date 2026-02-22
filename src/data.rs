@@ -342,22 +342,61 @@ pub struct StatuslineTests {
 
 #[derive(Debug, Default, Clone, Deserialize)]
 pub struct AgentInfo {
-    #[serde(default)]
+    #[serde(default, alias = "agentId")]
     pub name: Option<String>,
-    #[serde(default, rename = "type")]
+    #[serde(default, alias = "agentType", rename = "type")]
     pub agent_type: Option<String>,
     #[serde(default)]
     pub status: Option<String>,
 }
 
+/// Wrapper for `npx @claude-flow/cli agent list --format json`
+/// which returns `{"agents": [...], "total": N, ...}`
+#[derive(Debug, Default, Deserialize)]
+pub struct AgentListResponse {
+    #[serde(default)]
+    pub agents: Vec<AgentInfo>,
+}
+
 #[derive(Debug, Default, Clone, Deserialize)]
 pub struct TaskInfo {
-    #[serde(default)]
+    #[serde(default, alias = "taskId")]
     pub id: Option<String>,
-    #[serde(default)]
+    #[serde(default, alias = "description")]
     pub title: Option<String>,
     #[serde(default)]
     pub status: Option<String>,
-    #[serde(default)]
+    #[serde(
+        default,
+        alias = "assignedTo",
+        deserialize_with = "deserialize_assignee"
+    )]
     pub assignee: Option<String>,
+}
+
+/// Handle assignee as either a string or an array of strings (CLI returns `assignedTo: []`)
+fn deserialize_assignee<'de, D>(deserializer: D) -> std::result::Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum StringOrVec {
+        Str(String),
+        Vec(Vec<String>),
+    }
+
+    match Option::<StringOrVec>::deserialize(deserializer)? {
+        Some(StringOrVec::Str(s)) => Ok(Some(s)),
+        Some(StringOrVec::Vec(v)) if !v.is_empty() => Ok(Some(v.join(", "))),
+        _ => Ok(None),
+    }
+}
+
+/// Wrapper for `npx @claude-flow/cli task list --format json`
+/// which returns `{"tasks": [...], ...}`
+#[derive(Debug, Default, Deserialize)]
+pub struct TaskListResponse {
+    #[serde(default)]
+    pub tasks: Vec<TaskInfo>,
 }

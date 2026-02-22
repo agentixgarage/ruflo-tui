@@ -61,11 +61,9 @@ pub fn render(f: &mut Frame, area: Rect, app: &App) {
                     Cell::from(w.run_count.to_string()),
                     Cell::from(w.success_count.to_string())
                         .style(Style::default().fg(Color::Green)),
-                    Cell::from(w.failure_count.to_string())
-                        .style(Style::default().fg(fail_color)),
+                    Cell::from(w.failure_count.to_string()).style(Style::default().fg(fail_color)),
                     Cell::from(format!("{:.0}", w.average_duration_ms)),
-                    Cell::from(next.to_string())
-                        .style(Style::default().fg(Color::DarkGray)),
+                    Cell::from(next.to_string()).style(Style::default().fg(Color::DarkGray)),
                 ])
             })
             .collect()

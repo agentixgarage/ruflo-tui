@@ -116,7 +116,10 @@ pub fn render(f: &mut Frame, area: Rect, app: &App) {
             ),
             Span::styled("  Tests: ", Style::default().fg(Color::Gray)),
             Span::styled(
-                format!("{} files/{} cases", sl.tests.test_files, sl.tests.test_cases),
+                format!(
+                    "{} files/{} cases",
+                    sl.tests.test_files, sl.tests.test_cases
+                ),
                 Style::default().fg(Color::White),
             ),
         ]));

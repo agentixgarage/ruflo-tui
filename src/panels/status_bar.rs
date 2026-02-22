@@ -13,11 +13,7 @@ pub fn render(f: &mut Frame, area: Rect, app: &App) {
         Span::styled("STOPPED", Style::default().fg(Color::Red))
     };
 
-    let session_id = app
-        .session
-        .id
-        .as_deref()
-        .unwrap_or("no session");
+    let session_id = app.session.id.as_deref().unwrap_or("no session");
 
     let line = Line::from(vec![
         Span::styled(" Daemon: ", Style::default().fg(Color::Gray)),

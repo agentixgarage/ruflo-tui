@@ -1,11 +1,13 @@
 [package]
 name = "ruflo-tui"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.77"
 license = "MIT"
 authors = ["Gourav J. Shah"]
 repository = "https://github.com/agentixgarage/ruflo-tui"
+homepage = "https://github.com/agentixgarage/ruflo-tui"
+readme = "README.md"
 description = "Real-time TUI dashboard for claude-flow — htop for your AI swarm"
 keywords = ["tui", "claude-flow", "dashboard", "agents", "swarm"]
 categories = ["command-line-utilities", "visualization"]

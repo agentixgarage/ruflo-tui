@@ -23,7 +23,11 @@ pub fn render(f: &mut Frame, area: Rect, app: &App) {
     // Prefer statusline live data for HNSW/vectors
     let hnsw_on = cfg.enable_hnsw || sl.has_hnsw;
     let hnsw_str = if hnsw_on { "ON" } else { "OFF" };
-    let hnsw_color = if hnsw_on { Color::Green } else { Color::DarkGray };
+    let hnsw_color = if hnsw_on {
+        Color::Green
+    } else {
+        Color::DarkGray
+    };
 
     // Use statusline vector count if available, else SQLite
     let vector_count = if sl.vector_count > 0 {
@@ -46,10 +50,7 @@ pub fn render(f: &mut Frame, area: Rect, app: &App) {
         ]),
         Line::from(vec![
             Span::styled(" Vectors:  ", Style::default().fg(Color::Gray)),
-            Span::styled(
-                vector_count.to_string(),
-                Style::default().fg(Color::White),
-            ),
+            Span::styled(vector_count.to_string(), Style::default().fg(Color::White)),
             Span::styled("  Size: ", Style::default().fg(Color::Gray)),
             Span::styled(db_size, Style::default().fg(Color::White)),
         ]),
@@ -77,10 +78,7 @@ pub fn render(f: &mut Frame, area: Rect, app: &App) {
                 Style::default().fg(Color::White),
             ),
             Span::styled("  NS: ", Style::default().fg(Color::Gray)),
-            Span::styled(
-                sl.namespaces.to_string(),
-                Style::default().fg(Color::White),
-            ),
+            Span::styled(sl.namespaces.to_string(), Style::default().fg(Color::White)),
         ]),
     ];
 

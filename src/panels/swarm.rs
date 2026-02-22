@@ -19,11 +19,18 @@ pub fn render(f: &mut Frame, area: Rect, app: &App) {
 
     let topology = cfg.swarm.topology.as_deref().unwrap_or("hierarchical-mesh");
 
-    // Prefer statusline live data, fall back to file data
-    let active_agents = if sl.swarm.max_agents > 0 {
+    // Prefer statusline live data, fall back to file data.
+    // Include sub-agents (Claude Code Task agents) when swarm reports 0.
+    let registered = if sl.swarm.max_agents > 0 {
         sl.swarm.active_agents
     } else {
         app.v3_progress.swarm.active_agents
+    };
+    let active_agents = if registered > 0 {
+        registered
+    } else {
+        // Fall back to actual agents list (which may include synthesized sub-agents)
+        app.agents.len() as u32
     };
     let max_agents = if sl.swarm.max_agents > 0 {
         sl.swarm.max_agents
@@ -69,8 +76,11 @@ pub fn render(f: &mut Frame, area: Rect, app: &App) {
     let adr_line = if sl.adrs.count > 0 {
         format!(
             "ADRs {}/{} ({}%)  Hooks {}/{}",
-            sl.adrs.implemented, sl.adrs.count, sl.adrs.compliance,
-            sl.hooks.enabled, sl.hooks.total
+            sl.adrs.implemented,
+            sl.adrs.count,
+            sl.adrs.compliance,
+            sl.hooks.enabled,
+            sl.hooks.total
         )
     } else {
         String::new()

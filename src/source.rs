@@ -102,14 +102,26 @@ impl DataSource {
             return Ok(Vec::new());
         }
         let output = Command::new("npx")
-            .args(["@claude-flow/cli@latest", "agent", "list", "--format", "json"])
+            .args([
+                "@claude-flow/cli@latest",
+                "agent",
+                "list",
+                "--format",
+                "json",
+            ])
             .current_dir(&self.root)
             .output();
 
         match output {
             Ok(o) if o.status.success() => {
                 let text = String::from_utf8_lossy(&o.stdout);
-                Ok(serde_json::from_str(&text).unwrap_or_default())
+                // CLI returns {"agents": [...], "total": N} wrapper
+                if let Ok(resp) = serde_json::from_str::<AgentListResponse>(&text) {
+                    Ok(resp.agents)
+                } else {
+                    // Fallback: try flat array for older CLI versions
+                    Ok(serde_json::from_str(&text).unwrap_or_default())
+                }
             }
             _ => Ok(Vec::new()),
         }
@@ -138,19 +150,66 @@ impl DataSource {
         }
     }
 
+    /// Read tasks from the file-based store (.claude-flow/tasks/store.json)
+    /// and derive active agent count from in-progress tasks.
+    pub fn load_task_store_agents(&self) -> Vec<AgentInfo> {
+        let path = self.cf_path("tasks/store.json");
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(_) => return Vec::new(),
+        };
+        let store: serde_json::Value = match serde_json::from_str(&text) {
+            Ok(v) => v,
+            Err(_) => return Vec::new(),
+        };
+        let mut agents = Vec::new();
+        if let Some(tasks) = store.get("tasks").and_then(|t| t.as_object()) {
+            for (_id, task) in tasks {
+                let status = task.get("status").and_then(|s| s.as_str()).unwrap_or("");
+                if status == "in_progress" || status == "running" {
+                    let task_type = task.get("type").and_then(|s| s.as_str()).unwrap_or("task");
+                    let desc = task
+                        .get("description")
+                        .and_then(|s| s.as_str())
+                        .unwrap_or("agent");
+                    // Use first 30 chars of description as agent name
+                    let name = if desc.len() > 30 { &desc[..30] } else { desc };
+                    agents.push(AgentInfo {
+                        name: Some(name.to_string()),
+                        agent_type: Some(task_type.to_string()),
+                        status: Some("running".into()),
+                    });
+                }
+            }
+        }
+        agents
+    }
+
     pub fn load_tasks_cli(&self, no_cli: bool) -> Result<Vec<TaskInfo>> {
         if no_cli {
             return Ok(Vec::new());
         }
         let output = Command::new("npx")
-            .args(["@claude-flow/cli@latest", "task", "list", "--format", "json"])
+            .args([
+                "@claude-flow/cli@latest",
+                "task",
+                "list",
+                "--format",
+                "json",
+            ])
             .current_dir(&self.root)
             .output();
 
         match output {
             Ok(o) if o.status.success() => {
                 let text = String::from_utf8_lossy(&o.stdout);
-                Ok(serde_json::from_str(&text).unwrap_or_default())
+                // CLI returns {"tasks": [...], ...} wrapper
+                if let Ok(resp) = serde_json::from_str::<TaskListResponse>(&text) {
+                    Ok(resp.tasks)
+                } else {
+                    // Fallback: try flat array for older CLI versions
+                    Ok(serde_json::from_str(&text).unwrap_or_default())
+                }
             }
             _ => Ok(Vec::new()),
         }

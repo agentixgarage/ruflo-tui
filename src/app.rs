@@ -148,6 +148,14 @@ impl App {
         if let Ok(a) = self.source.load_agents_cli(self.no_cli) {
             self.agents = a;
         }
+        // When CLI reports no registered agents, derive agents from
+        // in-progress tasks in the task store (file-based, session-accurate).
+        if self.agents.is_empty() {
+            let store_agents = self.source.load_task_store_agents();
+            if !store_agents.is_empty() {
+                self.agents = store_agents;
+            }
+        }
         if let Ok(t) = self.source.load_tasks_cli(self.no_cli) {
             self.tasks = t;
         }
